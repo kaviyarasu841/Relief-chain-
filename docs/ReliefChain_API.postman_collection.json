@@ -1,0 +1,314 @@
+{
+  "info": {
+    "_postman_id": "relief-chain-api",
+    "name": "ReliefChain API",
+    "description": "Blockchain-enabled Disaster Relief Distribution System API\n\nBase URL: http://localhost:5000/api\n\n**SETUP:**\n1. Run the backend server\n2. Login first to get a JWT token\n3. The token is auto-set in the collection variable `{{token}}`\n\n**Auth:** Bearer token in Authorization header",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token",   "value": "" },
+    { "key": "beneficiaryUniqueId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "if (pm.response.code === 200) {",
+                "  const data = pm.response.json();",
+                "  pm.collectionVariables.set('token', data.token);",
+                "  console.log('Token saved:', data.token.substring(0, 30) + '...');",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@relief.org\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login (Volunteer)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "if (pm.response.code === 200) {",
+                "  const data = pm.response.json();",
+                "  pm.collectionVariables.set('token', data.token);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"volunteer@relief.org\",\n  \"password\": \"vol123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Register New User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Volunteer\",\n  \"email\": \"testvolunteer@relief.org\",\n  \"password\": \"test123\",\n  \"role\": \"volunteer\",\n  \"phone\": \"+91 9876543299\",\n  \"assignedArea\": \"North Zone\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Get All Users (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "👥 Beneficiaries",
+      "item": [
+        {
+          "name": "Register Beneficiary",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  const data = pm.response.json();",
+                "  pm.collectionVariables.set('beneficiaryUniqueId', data.data.uniqueId);",
+                "  console.log('Beneficiary ID:', data.data.uniqueId);",
+                "  console.log('Blockchain TX:', data.data.blockchainTxHash);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rajan Pillai\",\n  \"familySize\": 4,\n  \"phone\": \"+91 9876543100\",\n  \"location\": {\n    \"address\": \"12/A Gandhi Road, Ernakulam\",\n    \"area\": \"North Zone\",\n    \"city\": \"Kochi\"\n  },\n  \"disasterType\": \"flood\",\n  \"specialNeeds\": \"Elderly person with diabetes\"\n}"
+            },
+            "url": "{{baseUrl}}/beneficiaries"
+          }
+        },
+        {
+          "name": "Get All Beneficiaries",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/beneficiaries?page=1&limit=10",
+              "query": [
+                { "key": "page",  "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "area",  "value": "", "disabled": true },
+                { "key": "search","value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Beneficiaries",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/beneficiaries?search=Rajan&area=North Zone",
+              "query": [
+                { "key": "search", "value": "Rajan" },
+                { "key": "area",   "value": "North Zone" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scan QR / Lookup by UniqueId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/beneficiaries/scan/{{beneficiaryUniqueId}}"
+          }
+        },
+        {
+          "name": "Get Beneficiary by MongoDB ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/beneficiaries/MONGO_ID_HERE"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📦 Distributions",
+      "item": [
+        {
+          "name": "Record Distribution",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"beneficiaryUniqueId\": \"{{beneficiaryUniqueId}}\",\n  \"items\": [\n    { \"name\": \"food\",     \"quantity\": 5,  \"unit\": \"packets\" },\n    { \"name\": \"water\",    \"quantity\": 20, \"unit\": \"liters\"  },\n    { \"name\": \"medicine\", \"quantity\": 10, \"unit\": \"tablets\" }\n  ],\n  \"location\": {\n    \"area\": \"North Zone\",\n    \"coordinates\": { \"lat\": 10.8505, \"lng\": 76.2711 }\n  },\n  \"notes\": \"Family of 4, elderly member present\"\n}"
+            },
+            "url": "{{baseUrl}}/distributions"
+          }
+        },
+        {
+          "name": "Record Distribution (Duplicate Test)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"beneficiaryUniqueId\": \"{{beneficiaryUniqueId}}\",\n  \"items\": [\n    { \"name\": \"food\", \"quantity\": 3, \"unit\": \"packets\" }\n  ],\n  \"location\": { \"area\": \"North Zone\" },\n  \"notes\": \"Testing duplicate prevention\"\n}"
+            },
+            "url": "{{baseUrl}}/distributions",
+            "description": "Should return 409 Conflict if same beneficiary received aid within 24 hours"
+          }
+        },
+        {
+          "name": "Get All Distributions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/distributions?page=1&limit=10",
+              "query": [
+                { "key": "page",   "value": "1" },
+                { "key": "limit",  "value": "10" },
+                { "key": "status", "value": "", "disabled": true },
+                { "key": "area",   "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Distribution History for Beneficiary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/distributions/beneficiary/{{beneficiaryUniqueId}}"
+          }
+        },
+        {
+          "name": "Flag Distribution (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Suspected identity fraud — QR card may have been stolen\"\n}"
+            },
+            "url": "{{baseUrl}}/distributions/DISTRIBUTION_ID_HERE/flag"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Dashboard",
+      "item": [
+        {
+          "name": "Public Stats (No Auth Required)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/public"
+          }
+        },
+        {
+          "name": "Admin Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/dashboard/stats"
+          }
+        },
+        {
+          "name": "Area-wise Breakdown",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/dashboard/area-wise"
+          }
+        },
+        {
+          "name": "Timeline (Last 7 days)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/timeline?days=7",
+              "query": [{ "key": "days", "value": "7" }]
+            }
+          }
+        },
+        {
+          "name": "Beneficiary Locations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/locations"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🛡️ Health Check",
+      "item": [
+        {
+          "name": "API Health",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:5000/health"
+          }
+        },
+        {
+          "name": "Relief Items Catalog",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/relief-items"
+          }
+        }
+      ]
+    }
+  ]
+}
